@@ -1,8 +1,10 @@
+
 "use client";
 
-import { Suspense } from "react";
+import { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import api from "../../lib/api";
 import FloatingAI from "../components/ai/FloatingAI";
 import "../styles/dashboard-layout.css";
 import "../styles/ai.css";
@@ -101,6 +103,44 @@ function DashboardSidebar() {
 }
 
 export default function DashboardLayout({ children }) {
+  const router = useRouter();
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function checkAuthentication() {
+      try {
+        // The backend validates the HTTP-only authentication cookie.
+        await api.get("/auth/me");
+
+        if (isMounted) {
+          setIsAuthenticated(true);
+        }
+      } catch (error) {
+        if (isMounted) {
+          router.replace("/login");
+        }
+      } finally {
+        if (isMounted) {
+          setIsCheckingAuth(false);
+        }
+      }
+    }
+
+    checkAuthentication();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [router]);
+
+  // Do not expose dashboard content before authentication is confirmed.
+  if (isCheckingAuth || !isAuthenticated) {
+    return null;
+  }
+
   return (
     <>
       <div className="dashboard-layout">

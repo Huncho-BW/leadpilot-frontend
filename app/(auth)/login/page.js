@@ -1,17 +1,52 @@
+
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import api from "../../lib/api";
 import "../../styles/login.css";
 
 export default function LoginPage() {
   const router = useRouter();
 
-  // Temporary navigation for frontend testing.
-  // Real credential validation will be added with authentication later.
-  function handleSubmit(event) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
+  async function handleSubmit(event) {
     event.preventDefault();
-    router.push("/dashboard");
+
+    if (isLoading) return;
+
+    setError("");
+    setIsLoading(true);
+
+    try {
+      const response = await api.post("/auth/login", {
+        email: email.trim().toLowerCase(),
+        password,
+      });
+
+      if (response.data?.success === true) {
+        router.replace("/dashboard");
+        return;
+      }
+
+      setError("Invalid email or password.");
+    } catch (err) {
+      if (err.response?.status === 401) {
+        setError("Invalid email or password.");
+      } else {
+        setError(
+          err.response?.data?.message ||
+            "Unable to sign in right now. Please try again."
+        );
+      }
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
@@ -41,7 +76,10 @@ export default function LoginPage() {
                 type="email"
                 placeholder="you@company.com"
                 autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
                 required
+                disabled={isLoading}
               />
             </div>
 
@@ -59,13 +97,26 @@ export default function LoginPage() {
                 type="password"
                 placeholder="Enter your password"
                 autoComplete="current-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
                 required
+                disabled={isLoading}
               />
             </div>
 
-            <button className="login-submit-button" type="submit">
-              Sign in
-              <span aria-hidden="true">→</span>
+            {error && (
+              <p className="login-error" role="alert" aria-live="polite">
+                {error}
+              </p>
+            )}
+
+            <button
+              className="login-submit-button"
+              type="submit"
+              disabled={isLoading}
+            >
+              {isLoading ? "Signing in..." : "Sign in"}
+              {!isLoading && <span aria-hidden="true">→</span>}
             </button>
           </form>
 
