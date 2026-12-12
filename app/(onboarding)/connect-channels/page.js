@@ -58,6 +58,8 @@ const instagramMessages = {
     "Instagram authorization was cancelled or declined. You can try again whenever you're ready.",
   failed:
     "Instagram authorization could not be completed. Please try again.",
+  unavailable:
+    "Instagram connection is temporarily unavailable. Please try again later.",
   session_expired:
     "Your onboarding session has expired. Please sign in again.",
 };
