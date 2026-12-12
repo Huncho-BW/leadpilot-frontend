@@ -12,7 +12,6 @@ import "../styles/ai.css";
 function DashboardSidebar() {
   const pathname = usePathname();
 
-  // Highlight the current page and its nested routes in the sidebar.
   function getLinkProps(href) {
     const isActive =
       pathname === href ||
@@ -50,10 +49,7 @@ function DashboardSidebar() {
             </Link>
           </li>
           <li>
-            <Link
-              href="/lead-assignments"
-              {...getLinkProps("/lead-assignments")}
-            >
+            <Link href="/lead-assignments" {...getLinkProps("/lead-assignments")}>
               Lead Assignment
             </Link>
           </li>
@@ -104,18 +100,39 @@ function DashboardSidebar() {
 
 export default function DashboardLayout({ children }) {
   const router = useRouter();
+
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [user, setUser] = useState(null);
+  const [workspace, setWorkspace] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
 
     async function checkAuthentication() {
       try {
-        // The backend validates the HTTP-only authentication cookie.
-        await api.get("/auth/me");
+        const response = await api.get("/auth/me");
+
+        const data = response.data?.data;
+        const authenticatedUser = data?.user;
+        const selectedOrganizationId = data?.selectedOrganizationId;
+
+        if (!authenticatedUser) {
+          throw new Error("User information was not returned.");
+        }
+
+        const activeMembership = authenticatedUser.memberships?.find(
+          (membership) =>
+            membership.organization?.id === selectedOrganizationId
+        );
+
+        if (!activeMembership) {
+          throw new Error("Active workspace could not be identified.");
+        }
 
         if (isMounted) {
+          setUser(authenticatedUser);
+          setWorkspace(activeMembership.organization);
           setIsAuthenticated(true);
         }
       } catch (error) {
@@ -136,8 +153,7 @@ export default function DashboardLayout({ children }) {
     };
   }, [router]);
 
-  // Do not expose dashboard content before authentication is confirmed.
-  if (isCheckingAuth || !isAuthenticated) {
+  if (isCheckingAuth || !isAuthenticated || !user || !workspace) {
     return null;
   }
 
@@ -159,7 +175,7 @@ export default function DashboardLayout({ children }) {
           <header className="dashboard-topbar">
             <div className="dashboard-topbar__workspace">
               <p>Current workspace</p>
-              <p>Company Workspace</p>
+              <p>{workspace.name}</p>
             </div>
 
             <div className="dashboard-topbar__search">
@@ -176,15 +192,18 @@ export default function DashboardLayout({ children }) {
 
             <div className="dashboard-topbar__actions">
               <button type="button">Notifications</button>
-              <button type="button">Profile</button>
+              <button type="button" title={user.fullName}>
+                {user.fullName}
+              </button>
             </div>
           </header>
 
-          <main className="dashboard-main__content">{children}</main>
+          <main className="dashboard-main__content">
+            {children}
+          </main>
         </div>
       </div>
 
-      {/* Floating assistant is available throughout this dashboard layout. */}
       <FloatingAI />
     </>
   );
