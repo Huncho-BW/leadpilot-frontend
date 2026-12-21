@@ -1,4 +1,6 @@
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 const LAST_UPDATED = "December 21, 2026";
 
 export const metadata = {
@@ -36,33 +38,13 @@ export default function PrivacyPolicyPage() {
             <h2 className="mb-3 text-xl font-semibold text-slate-950">
               1. Information We Collect
             </h2>
-            <p>
-              Depending on how you use LeadPilot, we may collect:
-            </p>
+            <p>Depending on how you use LeadPilot, we may collect:</p>
             <ul className="mt-3 list-disc space-y-2 pl-6">
-              <li>
-                Account information, including your name, email
-                address, company name, and website where provided.
-              </li>
-              <li>
-                Instagram professional account information, such
-                as account ID, username, and information authorized
-                through Instagram Business Login.
-              </li>
-              <li>
-                Instagram comments and related information, such
-                as comment text, commenter username, comment ID,
-                and media information, where authorized.
-              </li>
-              <li>
-                CRM information, including leads, contacts,
-                customer records, activities, and deals entered
-                or managed through the platform.
-              </li>
-              <li>
-                Technical and operational information needed to
-                maintain platform security and functionality.
-              </li>
+              <li>Account information, including your name, email address, company name, and website where provided.</li>
+              <li>Instagram professional account information, such as account ID, username, and information authorized through Instagram Business Login.</li>
+              <li>Instagram comments and related information, such as comment text, commenter username, comment ID, and media information, where authorized.</li>
+              <li>CRM information, including leads, contacts, customer records, activities, and deals entered or managed through the platform.</li>
+              <li>Technical and operational information needed to maintain platform security and functionality.</li>
             </ul>
           </section>
 
@@ -240,7 +222,7 @@ export default function PrivacyPolicyPage() {
         </div>
 
         <footer className="mt-12 border-t border-slate-200 pt-6 text-sm text-slate-500">
-          © {new Date().getFullYear()} LeadPilot. All rights reserved.
+          © {CURRENT_YEAR} LeadPilot. All rights reserved.
         </footer>
       </article>
     </main>
