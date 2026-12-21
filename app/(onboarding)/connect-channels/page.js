@@ -71,7 +71,9 @@ function ConnectChannelsContent() {
   const [connections, setConnections] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isConnecting, setIsConnecting] = useState(false);
+  const [isCompleting, setIsCompleting] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const [completionError, setCompletionError] = useState("");
 
   const instagramStatus = searchParams.get("instagram");
 
@@ -158,7 +160,7 @@ function ConnectChannelsContent() {
   }
 
   function handleConnect(channel) {
-    if (!channel.available || isConnecting) {
+    if (!channel.available || isConnecting || isCompleting) {
       return;
     }
 
@@ -174,8 +176,44 @@ function ConnectChannelsContent() {
     }
   }
 
-  function goToDashboard() {
-    router.push("/dashboard");
+  async function goToDashboard() {
+    if (isCompleting || isConnecting) {
+      return;
+    }
+
+    setIsCompleting(true);
+    setCompletionError("");
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/auth/complete-onboarding`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+          },
+          cache: "no-store",
+        },
+      );
+
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok || !result?.success) {
+        throw new Error(
+          result?.message || "Unable to complete your workspace setup.",
+        );
+      }
+
+      router.replace("/dashboard");
+    } catch (error) {
+      setCompletionError(
+        error.message ||
+          "Something went wrong while completing your workspace setup.",
+      );
+
+      setIsCompleting(false);
+    }
   }
 
   const connectedCount = channels.filter((channel) =>
@@ -249,6 +287,19 @@ function ConnectChannelsContent() {
           </aside>
         )}
 
+        {completionError && (
+          <aside className="onboarding-notice" role="alert">
+            <span className="notice-icon" aria-hidden="true">
+              !
+            </span>
+
+            <p>
+              <strong>Unable to complete setup</strong>
+              <span>{completionError}</span>
+            </p>
+          </aside>
+        )}
+
         <section className="channels-section">
           <div className="section-heading">
             <div>
@@ -319,6 +370,7 @@ function ConnectChannelsContent() {
                     disabled={
                       isLoading ||
                       isConnecting ||
+                      isCompleting ||
                       isConnected ||
                       !channel.available
                     }
@@ -368,17 +420,21 @@ function ConnectChannelsContent() {
               className="skip-button"
               type="button"
               onClick={goToDashboard}
+              disabled={isCompleting || isConnecting}
             >
-              Skip for now
+              {isCompleting ? "Completing setup..." : "Skip for now"}
             </button>
 
             <button
               className="primary-button"
               type="button"
               onClick={goToDashboard}
+              disabled={isCompleting || isConnecting}
             >
-              Continue to dashboard
-              <span aria-hidden="true">→</span>
+              {isCompleting ? "Completing setup..." : "Continue to dashboard"}
+              {!isCompleting && (
+                <span aria-hidden="true">→</span>
+              )}
             </button>
           </div>
         </footer>
