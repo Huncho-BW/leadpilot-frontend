@@ -10,7 +10,7 @@ export default function DashboardPage() {
           <p className="dashboard__eyebrow">WORKSPACE SUMMARY</p>
           <h1>Dashboard Overview</h1>
           <p className="dashboard__subtitle">
-            Get an overview of your company's customer relationships and sales
+            Get an overview of your company&apos;s customer relationships and sales
             activities.
           </p>
         </div>
@@ -172,7 +172,7 @@ export default function DashboardPage() {
           <div className="dashboard__section-heading">
             <div>
               <h2 id="sales-heading">Sales Performance</h2>
-              <p>Track your team's sales progress.</p>
+              <p>Track your team&apos;s sales progress.</p>
             </div>
           </div>
 
@@ -203,7 +203,7 @@ export default function DashboardPage() {
           <div className="dashboard__section-heading">
             <div>
               <h2 id="activities-heading">Recent Activities</h2>
-              <p>See what's happening in your workspace.</p>
+              <p>See what&apos;s happening in your workspace.</p>
             </div>
           </div>
 
