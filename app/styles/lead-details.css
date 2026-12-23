@@ -106,12 +106,21 @@
   font-weight: 650;
   text-decoration: none;
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease,
-    transform 0.2s ease;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    opacity 0.2s ease;
 }
 
 .lead-details__button:active {
   transform: translateY(1px);
+}
+
+.lead-details__button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .lead-details__button--secondary {
@@ -120,9 +129,20 @@
   color: #344054;
 }
 
-.lead-details__button--secondary:hover {
+.lead-details__button--secondary:hover:not(:disabled) {
   background: #f8faff;
   border-color: #aeb9ca;
+}
+
+.lead-details__button--primary {
+  background: #4f46e5;
+  border-color: #4f46e5;
+  color: #ffffff;
+}
+
+.lead-details__button--primary:hover:not(:disabled) {
+  background: #4338ca;
+  border-color: #4338ca;
 }
 
 /* =========================================
@@ -398,6 +418,184 @@
 }
 
 /* =========================================
+   INSTAGRAM REPLY EDITOR
+========================================= */
+
+.lead-details__reply-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.lead-details__reply-label {
+  display: block;
+  margin-bottom: 9px;
+  color: #344054;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.lead-details__reply-textarea {
+  display: block;
+  width: 100%;
+  min-height: 125px;
+  padding: 14px 15px;
+  resize: vertical;
+  background: #ffffff;
+  border: 1px solid #dce2eb;
+  border-radius: 9px;
+  outline: none;
+  color: #303b4e;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.8;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lead-details__reply-textarea::placeholder {
+  color: #a0a8b6;
+}
+
+.lead-details__reply-textarea:focus {
+  border-color: #7165e8;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+.lead-details__reply-textarea:disabled {
+  background: #f8f9fc;
+  cursor: not-allowed;
+}
+
+.lead-details__reply-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 13px;
+}
+
+.lead-details__reply-footer > span {
+  color: #8993a4;
+  font-size: 11px;
+}
+
+/* =========================================
+   REPLY NOTICES
+========================================= */
+
+.lead-details__reply-notice {
+  margin: 15px 0 0;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.lead-details__reply-notice--success {
+  background: #edf9f1;
+  border-color: #ccebd5;
+  color: #187443;
+}
+
+.lead-details__reply-notice--error {
+  background: #fff1f1;
+  border-color: #f5d0d0;
+  color: #b42318;
+}
+
+.lead-details__reply-notice--warning {
+  background: #fff8e8;
+  border-color: #f1dfb5;
+  color: #946200;
+}
+
+/* =========================================
+   REPLY HISTORY
+========================================= */
+
+.lead-details__reply-history {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lead-details__reply-history-item {
+  min-width: 0;
+  padding: 17px;
+  background: #fafbfe;
+  border: 1px solid #e8edf4;
+  border-radius: 9px;
+}
+
+.lead-details__reply-history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 13px;
+}
+
+.lead-details__reply-history-header time {
+  color: #8993a4;
+  font-size: 11px;
+}
+
+.lead-details__reply-status {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.lead-details__reply-status--success {
+  background: #e6f7ed;
+  color: #15803d;
+}
+
+.lead-details__reply-status--failed {
+  background: #fff0f0;
+  color: #dc2626;
+}
+
+.lead-details__reply-history-message {
+  margin: 0;
+  color: #344054;
+  font-size: 13px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.lead-details__reply-history-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 13px;
+  color: #8993a4;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.lead-details__reply-history-error {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  background: #fff1f1;
+  border-radius: 7px;
+  color: #b42318;
+  font-size: 11px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+/* =========================================
    FOLLOW-UP PANEL
 ========================================= */
 
@@ -528,6 +726,19 @@
 
   .lead-details__side-column {
     grid-template-columns: 1fr;
+  }
+
+  .lead-details__reply-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .lead-details__reply-footer .lead-details__button {
+    width: 100%;
+  }
+
+  .lead-details__reply-actions .lead-details__button {
+    flex: 1;
   }
 }
 

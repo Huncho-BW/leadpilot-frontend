@@ -50,14 +50,14 @@ export default function LeadScoringPage() {
         <h2 id="scoring-criteria-heading">Scoring Criteria</h2>
         <p>
           Lead scores will be based on agreed criteria that help evaluate a
-          lead's potential and level of engagement.
+          lead&apos;s potential and level of engagement.
         </p>
 
         <ul>
           <li>
             <h3>Contact Information</h3>
             <p>
-              Represents the availability and completeness of the lead's contact
+              Represents the availability and completeness of the lead&apos;s contact
               details.
             </p>
           </li>
@@ -73,7 +73,7 @@ export default function LeadScoringPage() {
           <li>
             <h3>Qualification</h3>
             <p>
-              Represents how well the lead matches the company's agreed
+              Represents how well the lead matches the company&apos;s agreed
               qualification requirements.
             </p>
           </li>
@@ -147,7 +147,7 @@ export default function LeadScoringPage() {
         <h2 id="score-explanation-heading">Understanding Lead Scores</h2>
 
         <p>
-          A lead's score will summarize how closely it matches the agreed
+          A lead&apos;s score will summarize how closely it matches the agreed
           scoring criteria. The score categories and their ranges will be
           defined before implementation.
         </p>

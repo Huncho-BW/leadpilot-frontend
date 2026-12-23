@@ -31,11 +31,33 @@ function formatDate(value) {
   }).format(date);
 }
 
+function formatDateTime(value) {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return new Intl.DateTimeFormat("en-NG", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
 function getStatusClass(status) {
   const allowed = ["NEW", "CONTACTED", "QUALIFIED", "UNQUALIFIED"];
   const normalized = allowed.includes(status) ? status.toLowerCase() : "new";
 
   return `lead-details__status lead-details__status--${normalized}`;
+}
+
+function getReplyStatusClass(status) {
+  return status === "SUCCESSFUL"
+    ? "lead-details__reply-status lead-details__reply-status--success"
+    : "lead-details__reply-status lead-details__reply-status--failed";
 }
 
 export default function LeadDetailsPage() {
@@ -46,6 +68,13 @@ export default function LeadDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [copyMessage, setCopyMessage] = useState("");
+
+  const [replyMessage, setReplyMessage] = useState("");
+  const [replyHistory, setReplyHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  const [sendingReply, setSendingReply] = useState(false);
+  const [replyNotice, setReplyNotice] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -81,6 +110,57 @@ export default function LeadDetailsPage() {
     };
   }, [leadId]);
 
+  async function loadReplyHistory() {
+    if (!leadId) return;
+
+    setHistoryLoading(true);
+    setHistoryError("");
+
+    try {
+      const response = await api.get(`/leads/${leadId}/replies`);
+      const history = response.data.data;
+
+      setReplyHistory(Array.isArray(history) ? history : []);
+    } catch (err) {
+      setHistoryError(
+        err.response?.data?.error?.message ||
+          "Unable to load reply history."
+      );
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+
+ useEffect(() => {
+  if (lead?.source !== "INSTAGRAM" || !leadId) return;
+
+  let cancelled = false;
+
+  async function fetchReplyHistory() {
+    try {
+      const response = await api.get(`/leads/${leadId}/replies`);
+
+      if (!cancelled) {
+        const history = response.data.data;
+        setReplyHistory(Array.isArray(history) ? history : []);
+        setHistoryError("");
+      }
+    } catch (err) {
+      if (!cancelled) {
+        setHistoryError(
+          err.response?.data?.error?.message ||
+            "Unable to load reply history."
+        );
+      }
+    }
+  }
+
+  fetchReplyHistory();
+
+  return () => {
+    cancelled = true;
+  };
+}, [lead?.source, leadId]);
   async function copySuggestedReply() {
     if (!lead?.suggestedReply) return;
 
@@ -89,6 +169,87 @@ export default function LeadDetailsPage() {
       setCopyMessage("Suggested reply copied.");
     } catch {
       setCopyMessage("Unable to copy. Please select and copy the text.");
+    }
+  }
+
+  function useSuggestedReply() {
+    setReplyMessage(lead?.suggestedReply || "");
+    setReplyNotice(null);
+  }
+
+  function writeMyOwnReply() {
+    setReplyMessage("");
+    setReplyNotice(null);
+  }
+
+  async function sendInstagramReply() {
+    const message = replyMessage.trim();
+
+    if (!message) {
+      setReplyNotice({
+        type: "error",
+        message: "Enter a reply message before sending.",
+      });
+      return;
+    }
+
+    if (sendingReply) return;
+
+    setSendingReply(true);
+    setReplyNotice(null);
+
+    try {
+      const response = await api.post(`/leads/${leadId}/replies`, {
+        message,
+      });
+
+      const result = response.data.data;
+
+      if (result?.status === "FAILED") {
+        setReplyNotice({
+          type: "error",
+          message:
+            result.failureReason ||
+            "Instagram did not accept this reply.",
+        });
+      } else {
+        setReplyNotice({
+          type: "success",
+          message: "Your Instagram reply was sent successfully.",
+        });
+
+        setReplyMessage("");
+      }
+
+      await loadReplyHistory();
+    } catch (err) {
+      const code = err.response?.data?.error?.code;
+      const messageFromServer =
+        err.response?.data?.error?.message ||
+        "Unable to send your Instagram reply.";
+
+      if (code === "INSTAGRAM_REPLY_OUTCOME_UNKNOWN") {
+        setReplyNotice({
+          type: "warning",
+          message:
+            "LeadPilot could not confirm whether Instagram published this reply. Check the original Instagram comment manually before attempting to send again.",
+        });
+      } else if (code === "INSTAGRAM_REPLY_HISTORY_SAVE_FAILED") {
+        setReplyNotice({
+          type: "warning",
+          message:
+            "Instagram may have accepted your reply, but LeadPilot could not save its history. Check the original Instagram comment manually before attempting to send again.",
+        });
+      } else {
+        setReplyNotice({
+          type: "error",
+          message: messageFromServer,
+        });
+      }
+
+      await loadReplyHistory();
+    } finally {
+      setSendingReply(false);
     }
   }
 
@@ -222,7 +383,10 @@ export default function LeadDetailsPage() {
           >
             <header className="lead-details__panel-header">
               <div>
-                <h2 className="lead-details__panel-title" id="contact-information-heading">
+                <h2
+                  className="lead-details__panel-title"
+                  id="contact-information-heading"
+                >
                   Contact Information
                 </h2>
                 <p className="lead-details__panel-description">
@@ -279,7 +443,10 @@ export default function LeadDetailsPage() {
             >
               <header className="lead-details__panel-header">
                 <div>
-                  <h2 className="lead-details__panel-title" id="original-message-heading">
+                  <h2
+                    className="lead-details__panel-title"
+                    id="original-message-heading"
+                  >
                     Original Instagram Comment
                   </h2>
                   <p className="lead-details__panel-description">
@@ -287,13 +454,13 @@ export default function LeadDetailsPage() {
                     LeadPilot.
                   </p>
                 </div>
-                <span className="lead-details__source-label">
-                  Instagram
-                </span>
+                <span className="lead-details__source-label">Instagram</span>
               </header>
 
               <div className="lead-details__original-message">
-                <p>{lead.originalMessage || "Original comment unavailable."}</p>
+                <p>
+                  {lead.originalMessage || "Original comment unavailable."}
+                </p>
                 <span>
                   {lead.instagramUsername
                     ? `@${lead.instagramUsername.replace(/^@/, "")}`
@@ -309,7 +476,10 @@ export default function LeadDetailsPage() {
           >
             <header className="lead-details__panel-header">
               <div>
-                <h2 className="lead-details__panel-title" id="qualification-heading">
+                <h2
+                  className="lead-details__panel-title"
+                  id="qualification-heading"
+                >
                   Lead Qualification Insights
                 </h2>
                 <p className="lead-details__panel-description">
@@ -324,9 +494,7 @@ export default function LeadDetailsPage() {
                   <span className="lead-details__summary-label">
                     Detected Intent
                   </span>
-                  <strong>
-                    {formatLabel(lead.qualificationIntent)}
-                  </strong>
+                  <strong>{formatLabel(lead.qualificationIntent)}</strong>
                 </div>
 
                 <div className="lead-details__qualification-item">
@@ -345,7 +513,8 @@ export default function LeadDetailsPage() {
                     Why this lead was selected
                   </span>
                   <p>
-                    {lead.qualificationReason || "No qualification reason recorded."}
+                    {lead.qualificationReason ||
+                      "No qualification reason recorded."}
                   </p>
                 </div>
 
@@ -365,41 +534,212 @@ export default function LeadDetailsPage() {
             )}
           </section>
 
-          {lead.suggestedReply && (
-            <section
-              className="lead-details__panel"
-              aria-labelledby="suggested-reply-heading"
-            >
-              <header className="lead-details__panel-header">
-                <div>
-                  <h2 className="lead-details__panel-title" id="suggested-reply-heading">
-                    Suggested Reply
-                  </h2>
-                  <p className="lead-details__panel-description">
-                    A suggested response based on the customer&apos;s original
-                    comment.
-                  </p>
-                </div>
-              </header>
+          {isInstagramLead && (
+            <>
+              {lead.suggestedReply && (
+                <section
+                  className="lead-details__panel"
+                  aria-labelledby="suggested-reply-heading"
+                >
+                  <header className="lead-details__panel-header">
+                    <div>
+                      <h2
+                        className="lead-details__panel-title"
+                        id="suggested-reply-heading"
+                      >
+                        Suggested Reply
+                      </h2>
+                      <p className="lead-details__panel-description">
+                        A suggested response based on the customer&apos;s
+                        original comment.
+                      </p>
+                    </div>
+                  </header>
 
-              <div className="lead-details__suggested-reply">
-                <p>{lead.suggestedReply}</p>
-              </div>
+                  <div className="lead-details__suggested-reply">
+                    <p>{lead.suggestedReply}</p>
+                  </div>
 
-              <button
-                className="lead-details__button lead-details__button--secondary"
-                type="button"
-                onClick={copySuggestedReply}
-              >
-                Copy Suggested Reply
-              </button>
+                  <button
+                    className="lead-details__button lead-details__button--secondary"
+                    type="button"
+                    onClick={copySuggestedReply}
+                  >
+                    Copy Suggested Reply
+                  </button>
 
-              {copyMessage && (
-                <p className="lead-details__copy-message" role="status">
-                  {copyMessage}
-                </p>
+                  {copyMessage && (
+                    <p className="lead-details__copy-message" role="status">
+                      {copyMessage}
+                    </p>
+                  )}
+                </section>
               )}
-            </section>
+
+              <section
+                className="lead-details__panel"
+                aria-labelledby="instagram-reply-heading"
+              >
+                <header className="lead-details__panel-header">
+                  <div>
+                    <h2
+                      className="lead-details__panel-title"
+                      id="instagram-reply-heading"
+                    >
+                      Reply to Instagram Comment
+                    </h2>
+                    <p className="lead-details__panel-description">
+                      Choose the suggested response or write your own message.
+                      You control the final reply.
+                    </p>
+                  </div>
+                </header>
+
+                <div className="lead-details__reply-actions">
+                  {lead.suggestedReply && (
+                    <button
+                      className="lead-details__button lead-details__button--secondary"
+                      type="button"
+                      onClick={useSuggestedReply}
+                      disabled={sendingReply}
+                    >
+                      Use Suggested Reply
+                    </button>
+                  )}
+
+                  <button
+                    className="lead-details__button lead-details__button--secondary"
+                    type="button"
+                    onClick={writeMyOwnReply}
+                    disabled={sendingReply}
+                  >
+                    Write My Own
+                  </button>
+                </div>
+
+                <label
+                  className="lead-details__reply-label"
+                  htmlFor="instagram-reply-message"
+                >
+                  Your reply
+                </label>
+
+                <textarea
+                  id="instagram-reply-message"
+                  className="lead-details__reply-textarea"
+                  value={replyMessage}
+                  onChange={(event) => setReplyMessage(event.target.value)}
+                  placeholder="Write your Instagram comment reply..."
+                  maxLength={1000}
+                  rows={5}
+                  disabled={sendingReply}
+                />
+
+                <div className="lead-details__reply-footer">
+                  <span>{replyMessage.length}/1000 characters</span>
+
+                  <button
+                    className="lead-details__button lead-details__button--primary"
+                    type="button"
+                    onClick={sendInstagramReply}
+                    disabled={sendingReply || !replyMessage.trim()}
+                  >
+                    {sendingReply ? "Sending..." : "Send Instagram Reply"}
+                  </button>
+                </div>
+
+                {replyNotice && (
+                  <p
+                    className={`lead-details__reply-notice lead-details__reply-notice--${replyNotice.type}`}
+                    role="status"
+                  >
+                    {replyNotice.message}
+                  </p>
+                )}
+              </section>
+
+              <section
+                className="lead-details__panel"
+                aria-labelledby="reply-history-heading"
+              >
+                <header className="lead-details__panel-header">
+                  <div>
+                    <h2
+                      className="lead-details__panel-title"
+                      id="reply-history-heading"
+                    >
+                      Instagram Reply History
+                    </h2>
+                    <p className="lead-details__panel-description">
+                      A record of replies attempted through LeadPilot.
+                    </p>
+                  </div>
+
+                  <button
+                    className="lead-details__button lead-details__button--secondary"
+                    type="button"
+                    onClick={loadReplyHistory}
+                    disabled={historyLoading}
+                  >
+                    {historyLoading ? "Refreshing..." : "Refresh"}
+                  </button>
+                </header>
+
+                {historyLoading && replyHistory.length === 0 ? (
+                  <p className="lead-details__panel-description">
+                    Loading reply history...
+                  </p>
+                ) : historyError ? (
+                  <p className="lead-details__reply-notice lead-details__reply-notice--error">
+                    {historyError}
+                  </p>
+                ) : replyHistory.length === 0 ? (
+                  <p className="lead-details__panel-description">
+                    No Instagram replies have been attempted for this lead.
+                  </p>
+                ) : (
+                  <div className="lead-details__reply-history">
+                    {replyHistory.map((reply) => (
+                      <article
+                        className="lead-details__reply-history-item"
+                        key={reply.id}
+                      >
+                        <div className="lead-details__reply-history-header">
+                          <span className={getReplyStatusClass(reply.status)}>
+                            {formatLabel(reply.status)}
+                          </span>
+                          <time dateTime={reply.attemptedAt}>
+                            {formatDateTime(reply.attemptedAt)}
+                          </time>
+                        </div>
+
+                        <p className="lead-details__reply-history-message">
+                          {reply.message}
+                        </p>
+
+                        <div className="lead-details__reply-history-meta">
+                          <span>
+                            Sent by: {reply.sentBy?.fullName || "Former user"}
+                          </span>
+
+                          {reply.instagramReplyId && (
+                            <span>
+                              Instagram Reply ID: {reply.instagramReplyId}
+                            </span>
+                          )}
+                        </div>
+
+                        {reply.failureReason && (
+                          <p className="lead-details__reply-history-error">
+                            {reply.failureReason}
+                          </p>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </>
           )}
 
           <section
@@ -408,7 +748,10 @@ export default function LeadDetailsPage() {
           >
             <header className="lead-details__panel-header">
               <div>
-                <h2 className="lead-details__panel-title" id="lead-information-heading">
+                <h2
+                  className="lead-details__panel-title"
+                  id="lead-information-heading"
+                >
                   Lead Information
                 </h2>
                 <p className="lead-details__panel-description">
@@ -447,7 +790,10 @@ export default function LeadDetailsPage() {
             >
               <header className="lead-details__panel-header">
                 <div>
-                  <h2 className="lead-details__panel-title" id="lead-notes-heading">
+                  <h2
+                    className="lead-details__panel-title"
+                    id="lead-notes-heading"
+                  >
                     Notes
                   </h2>
                 </div>
@@ -461,9 +807,7 @@ export default function LeadDetailsPage() {
           <section className="lead-details__panel">
             <header className="lead-details__panel-header">
               <div>
-                <h2 className="lead-details__panel-title">
-                  Next Follow-up
-                </h2>
+                <h2 className="lead-details__panel-title">Next Follow-up</h2>
                 <p className="lead-details__panel-description">
                   Recommended action for this lead.
                 </p>
@@ -496,8 +840,9 @@ export default function LeadDetailsPage() {
             </span>
 
             <p className="lead-details__panel-description">
-              Status updates and Instagram replies will be connected in the
-              next implementation stage.
+              {isInstagramLead
+                ? "You can manage Instagram comment replies and review their history from this page."
+                : "This lead's conversation management will be available here."}
             </p>
           </section>
         </aside>
