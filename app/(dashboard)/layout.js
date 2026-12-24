@@ -9,6 +9,23 @@ import FloatingAI from "../components/ai/FloatingAI";
 import "../styles/dashboard-layout.css";
 import "../styles/ai.css";
 
+const workspaceNavigation = [
+  { label: "Overview", href: "/dashboard" },
+  { label: "Customers", href: "/customers" },
+  { label: "Leads", href: "/leads" },
+  { label: "Instagram DMs", href: "/instagram-dms" },
+  { label: "Lead Assignment", href: "/lead-assignments" },
+  { label: "Contacts", href: "/contacts" },
+  { label: "Deals", href: "/deals" },
+  { label: "Activities", href: "/activities" },
+  { label: "Reports", href: "/reports" },
+  { label: "AI Automation", href: "/ai-automation" },
+];
+
+const administrationNavigation = [
+  { label: "Settings", href: "/settings" },
+];
+
 function DashboardSidebar() {
   const pathname = usePathname();
 
@@ -18,9 +35,21 @@ function DashboardSidebar() {
       (href !== "/dashboard" && pathname.startsWith(`${href}/`));
 
     return {
-      className: `dashboard-sidebar__link${isActive ? " dashboard-sidebar__link--active" : ""}`,
+      className: `dashboard-sidebar__link${
+        isActive ? " dashboard-sidebar__link--active" : ""
+      }`,
       "aria-current": isActive ? "page" : undefined,
     };
+  }
+
+  function renderNavigation(items) {
+    return items.map((item) => (
+      <li key={item.href}>
+        <Link href={item.href} {...getLinkProps(item.href)}>
+          {item.label}
+        </Link>
+      </li>
+    ));
   }
 
   return (
@@ -32,53 +61,7 @@ function DashboardSidebar() {
 
       <nav className="dashboard-sidebar__nav" aria-label="Main navigation">
         <h2>Workspace</h2>
-        <ul>
-          <li>
-            <Link href="/dashboard" {...getLinkProps("/dashboard")}>
-              Overview
-            </Link>
-          </li>
-          <li>
-            <Link href="/customers" {...getLinkProps("/customers")}>
-              Customers
-            </Link>
-          </li>
-          <li>
-            <Link href="/leads" {...getLinkProps("/leads")}>
-              Leads
-            </Link>
-          </li>
-          <li>
-            <Link href="/lead-assignments" {...getLinkProps("/lead-assignments")}>
-              Lead Assignment
-            </Link>
-          </li>
-          <li>
-            <Link href="/contacts" {...getLinkProps("/contacts")}>
-              Contacts
-            </Link>
-          </li>
-          <li>
-            <Link href="/deals" {...getLinkProps("/deals")}>
-              Deals
-            </Link>
-          </li>
-          <li>
-            <Link href="/activities" {...getLinkProps("/activities")}>
-              Activities
-            </Link>
-          </li>
-          <li>
-            <Link href="/reports" {...getLinkProps("/reports")}>
-              Reports
-            </Link>
-          </li>
-          <li>
-            <Link href="/ai-automation" {...getLinkProps("/ai-automation")}>
-              AI Automation
-            </Link>
-          </li>
-        </ul>
+        <ul>{renderNavigation(workspaceNavigation)}</ul>
       </nav>
 
       <nav
@@ -86,13 +69,7 @@ function DashboardSidebar() {
         aria-label="Workspace administration"
       >
         <h2>Administration</h2>
-        <ul>
-          <li>
-            <Link href="/settings" {...getLinkProps("/settings")}>
-              Settings
-            </Link>
-          </li>
-        </ul>
+        <ul>{renderNavigation(administrationNavigation)}</ul>
       </nav>
     </aside>
   );
