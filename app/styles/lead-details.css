@@ -648,6 +648,85 @@
 }
 
 /* =========================================
+   INSTAGRAM CONVERSATION TIMELINE
+========================================= */
+
+.lead-details__activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lead-details__activity-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px 17px;
+  border: 1px solid #e8edf4;
+  border-radius: 10px;
+}
+
+.lead-details__activity-item--incoming {
+  background: #f8f9fd;
+  border-left: 3px solid #8064dc;
+}
+
+.lead-details__activity-item--outgoing {
+  background: #f3f4ff;
+  border-left: 3px solid #4f46e5;
+}
+
+.lead-details__activity-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.lead-details__activity-header time {
+  color: #8993a4;
+  font-size: 11px;
+}
+
+.lead-details__activity-direction {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.lead-details__activity-direction--incoming {
+  background: #eeeaff;
+  color: #6941c6;
+}
+
+.lead-details__activity-direction--outgoing {
+  background: #e5e9ff;
+  color: #4338ca;
+}
+
+.lead-details__activity-username {
+  margin-bottom: 7px;
+  color: #7b8495;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.lead-details__activity-message {
+  margin: 0;
+  color: #344054;
+  font-size: 13px;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* =========================================
    RESPONSIVE DESIGN
 ========================================= */
 

@@ -73,9 +73,15 @@ export default function LeadDetailsPage() {
   const [replyHistory, setReplyHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
+
+  const [activities, setActivities] = useState([]);
+  const [activitiesLoading, setActivitiesLoading] = useState(false);
+  const [activitiesError, setActivitiesError] = useState("");
+
   const [sendingReply, setSendingReply] = useState(false);
   const [replyNotice, setReplyNotice] = useState(null);
 
+  // Load the lead.
   useEffect(() => {
     let cancelled = false;
 
@@ -110,6 +116,7 @@ export default function LeadDetailsPage() {
     };
   }, [leadId]);
 
+  // Load Instagram reply history.
   async function loadReplyHistory() {
     if (!leadId) return;
 
@@ -131,36 +138,78 @@ export default function LeadDetailsPage() {
     }
   }
 
- useEffect(() => {
-  if (lead?.source !== "INSTAGRAM" || !leadId) return;
+  // Load the buyer-specific conversation timeline.
+  async function loadActivities() {
+    if (!leadId) return;
 
-  let cancelled = false;
+    setActivitiesLoading(true);
+    setActivitiesError("");
 
-  async function fetchReplyHistory() {
     try {
-      const response = await api.get(`/leads/${leadId}/replies`);
+      const response = await api.get(`/leads/${leadId}/activities`);
+      const result = response.data.data;
 
-      if (!cancelled) {
-        const history = response.data.data;
-        setReplyHistory(Array.isArray(history) ? history : []);
-        setHistoryError("");
-      }
+      setActivities(Array.isArray(result) ? result : []);
     } catch (err) {
-      if (!cancelled) {
-        setHistoryError(
-          err.response?.data?.error?.message ||
-            "Unable to load reply history."
-        );
-      }
+      setActivitiesError(
+        err.response?.data?.error?.message ||
+          "Unable to load conversation activity."
+      );
+    } finally {
+      setActivitiesLoading(false);
     }
   }
 
-  fetchReplyHistory();
+  // Load both Instagram history sections when an Instagram lead is ready.
+  useEffect(() => {
+    if (lead?.source !== "INSTAGRAM" || !leadId) return;
 
-  return () => {
-    cancelled = true;
-  };
-}, [lead?.source, leadId]);
+    let cancelled = false;
+
+    async function fetchInstagramHistory() {
+      setHistoryLoading(true);
+      setActivitiesLoading(true);
+      setHistoryError("");
+      setActivitiesError("");
+
+      const [replyResult, activityResult] = await Promise.allSettled([
+        api.get(`/leads/${leadId}/replies`),
+        api.get(`/leads/${leadId}/activities`),
+      ]);
+
+      if (cancelled) return;
+
+      if (replyResult.status === "fulfilled") {
+        const history = replyResult.value.data.data;
+        setReplyHistory(Array.isArray(history) ? history : []);
+      } else {
+        setHistoryError(
+          replyResult.reason?.response?.data?.error?.message ||
+            "Unable to load reply history."
+        );
+      }
+
+      if (activityResult.status === "fulfilled") {
+        const result = activityResult.value.data.data;
+        setActivities(Array.isArray(result) ? result : []);
+      } else {
+        setActivitiesError(
+          activityResult.reason?.response?.data?.error?.message ||
+            "Unable to load conversation activity."
+        );
+      }
+
+      setHistoryLoading(false);
+      setActivitiesLoading(false);
+    }
+
+    fetchInstagramHistory();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [lead?.source, leadId]);
+
   async function copySuggestedReply() {
     if (!lead?.suggestedReply) return;
 
@@ -221,7 +270,11 @@ export default function LeadDetailsPage() {
         setReplyMessage("");
       }
 
-      await loadReplyHistory();
+      // Refresh both records after the reply attempt.
+      await Promise.allSettled([
+        loadReplyHistory(),
+        loadActivities(),
+      ]);
     } catch (err) {
       const code = err.response?.data?.error?.code;
       const messageFromServer =
@@ -247,7 +300,11 @@ export default function LeadDetailsPage() {
         });
       }
 
-      await loadReplyHistory();
+      // Refresh in case Instagram accepted the reply but the request failed.
+      await Promise.allSettled([
+        loadReplyHistory(),
+        loadActivities(),
+      ]);
     } finally {
       setSendingReply(false);
     }
@@ -658,6 +715,94 @@ export default function LeadDetailsPage() {
                 )}
               </section>
 
+              {/* Buyer-specific conversation timeline */}
+              <section
+                className="lead-details__panel"
+                aria-labelledby="conversation-timeline-heading"
+              >
+                <header className="lead-details__panel-header">
+                  <div>
+                    <h2
+                      className="lead-details__panel-title"
+                      id="conversation-timeline-heading"
+                    >
+                      Conversation Timeline
+                    </h2>
+                    <p className="lead-details__panel-description">
+                      Comments and replies belonging to this specific buyer.
+                    </p>
+                  </div>
+
+                  <button
+                    className="lead-details__button lead-details__button--secondary"
+                    type="button"
+                    onClick={loadActivities}
+                    disabled={activitiesLoading}
+                  >
+                    {activitiesLoading ? "Refreshing..." : "Refresh"}
+                  </button>
+                </header>
+
+                {activitiesError ? (
+                  <p className="lead-details__reply-notice lead-details__reply-notice--error">
+                    {activitiesError}
+                  </p>
+                ) : activitiesLoading && activities.length === 0 ? (
+                  <p className="lead-details__panel-description">
+                    Loading conversation...
+                  </p>
+                ) : activities.length === 0 ? (
+                  <p className="lead-details__panel-description">
+                    No conversation activity has been recorded for this lead
+                    yet.
+                  </p>
+                ) : (
+                  <div className="lead-details__activity-list">
+                    {activities.map((activity) => {
+                      const isOutgoing = activity.direction === "OUTGOING";
+
+                      return (
+                        <article
+                          className={`lead-details__activity-item ${
+                            isOutgoing
+                              ? "lead-details__activity-item--outgoing"
+                              : "lead-details__activity-item--incoming"
+                          }`}
+                          key={activity.id}
+                        >
+                          <div className="lead-details__activity-header">
+                            <span
+                              className={`lead-details__activity-direction ${
+                                isOutgoing
+                                  ? "lead-details__activity-direction--outgoing"
+                                  : "lead-details__activity-direction--incoming"
+                              }`}
+                            >
+                              {isOutgoing ? "You" : "Buyer"}
+                            </span>
+
+                            <time dateTime={activity.occurredAt}>
+                              {formatDateTime(activity.occurredAt)}
+                            </time>
+                          </div>
+
+                          {!isOutgoing && activity.senderUsername && (
+                            <span className="lead-details__activity-username">
+                              @
+                              {activity.senderUsername.replace(/^@/, "")}
+                            </span>
+                          )}
+
+                          <p className="lead-details__activity-message">
+                            {activity.message}
+                          </p>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
               <section
                 className="lead-details__panel"
                 aria-labelledby="reply-history-heading"
@@ -841,7 +986,7 @@ export default function LeadDetailsPage() {
 
             <p className="lead-details__panel-description">
               {isInstagramLead
-                ? "You can manage Instagram comment replies and review their history from this page."
+                ? "You can manage Instagram comment replies and review their conversation timeline and reply history from this page."
                 : "This lead's conversation management will be available here."}
             </p>
           </section>
