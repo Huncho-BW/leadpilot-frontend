@@ -265,7 +265,8 @@ line-clamp: 2;
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-top: 3px;
+    margin-top: 3px; 
+    
 }
 
 /* Qualification status */
